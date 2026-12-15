@@ -22,6 +22,11 @@ import { dirname } from 'node:path';
 const TOP_N = 10;
 const CHUNK_SIZE = 1 << 22; // 4 MiB read chunks: fewer reads/async turns on large inputs
 
+// Byte-class lookup: IS_WORD[c] is 1 exactly for 'a'..'z', so the hot
+// scan loop needs one table access instead of two range comparisons.
+const IS_WORD = new Uint8Array(256);
+for (let c = 97; c <= 122; c++) IS_WORD[c] = 1;
+
 /**
  * Count word frequencies from a readable stream of Buffers.
  *
@@ -43,7 +48,7 @@ async function countWords(stream) {
 
     for (let i = 0; i < len; i++) {
       const c = buf[i];
-      if (c >= 97 && c <= 122) {
+      if (IS_WORD[c]) {
         // 'a'..'z'
         if (start === -1) start = i;
       } else if (start !== -1) {
@@ -89,13 +94,18 @@ async function countWords(stream) {
  */
 function topWords(counts) {
   const top = []; // [{ word, count }], best first, length <= TOP_N
+  // Cached 10th-place entry once `top` is full, so the common rejection
+  // path avoids re-indexing `top` and re-reading its properties for
+  // every vocabulary word. Refreshed after each insertion below.
+  let worstCount = -1;
+  let worstWord = '';
 
   for (const [word, count] of counts) {
-    if (top.length === TOP_N) {
-      const worst = top[TOP_N - 1];
-      if (count < worst.count || (count === worst.count && word > worst.word)) {
-        continue; // cannot displace the current 10th place
-      }
+    if (
+      top.length === TOP_N &&
+      (count < worstCount || (count === worstCount && word > worstWord))
+    ) {
+      continue; // cannot displace the current 10th place
     }
 
     // Find the insertion point, scanning from the worst end: most
@@ -116,6 +126,10 @@ function topWords(counts) {
     for (let i = newLen - 1; i > pos; i--) top[i] = top[i - 1];
     top[pos] = { word, count };
     top.length = newLen;
+    if (newLen === TOP_N) {
+      worstCount = top[TOP_N - 1].count;
+      worstWord = top[TOP_N - 1].word;
+    }
   }
 
   return top;
