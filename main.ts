@@ -6,10 +6,10 @@
 //         Fewer than 10 distinct words -> all of them are printed.
 //
 // Usage:
-//   node main.mjs                  read stdin, write stdout
-//   node main.mjs <id>             read /input/<id>.in, write /output/<id>.out
-//   node main.mjs <input> <output> read <input>, write <output>
-//   node main.mjs <path>.in        read <path>.in, write the matching .out
+//   node main.ts                  read stdin, write stdout
+//   node main.ts <id>             read /input/<id>.in, write /output/<id>.out
+//   node main.ts <input> <output> read <input>, write <output>
+//   node main.ts <path>.in        read <path>.in, write the matching .out
 //                                  (/input/... maps to /output/...)
 //
 // Standard library only. The input is streamed in large chunks and never

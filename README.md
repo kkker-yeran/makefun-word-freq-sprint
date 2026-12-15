@@ -19,17 +19,17 @@ Requires Node.js (standard library only, no dependencies).
 
 ```sh
 # stdin -> stdout
-echo "beta alpha beta gamma alpha beta delta alpha" | node main.mjs
+echo "beta alpha beta gamma alpha beta delta alpha" | node main.ts
 # alpha 3
 # beta 3
 # delta 1
 # gamma 1
 
 # file mode by id: reads /input/<id>.in, writes /output/<id>.out
-node main.mjs <id>
+node main.ts <id>
 
 # file mode with explicit paths
-node main.mjs <input> <output>
+node main.ts <input> <output>
 ```
 
 ## Approach
