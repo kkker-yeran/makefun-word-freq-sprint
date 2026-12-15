@@ -20,7 +20,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 
 const TOP_N = 10;
-const CHUNK_SIZE = 1 << 20; // 1 MiB read chunks
+const CHUNK_SIZE = 1 << 22; // 4 MiB read chunks: fewer reads/async turns on large inputs
 
 /**
  * Count word frequencies from a readable stream of Buffers.
@@ -110,8 +110,12 @@ function topWords(counts) {
       }
     }
 
-    top.splice(pos, 0, { word, count });
-    if (top.length > TOP_N) top.length = TOP_N;
+    // Manual shift instead of splice(): splice allocates a return array
+    // for the removed elements on every qualifying candidate.
+    const newLen = Math.min(top.length + 1, TOP_N);
+    for (let i = newLen - 1; i > pos; i--) top[i] = top[i - 1];
+    top[pos] = { word, count };
+    top.length = newLen;
   }
 
   return top;
